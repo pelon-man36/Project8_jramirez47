@@ -6,6 +6,7 @@ from direct.task.Task import TaskManager
 from direct.interval.IntervalGlobal import Sequence
 from typing import Callable
 import DefensePaths as defensePaths
+import re
 
 class Planet(SphereCollideObject):
     def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str,
@@ -82,10 +83,11 @@ class Orbiter(SphereCollideObject):
     cloudTimer = 240
     droneATKCount = 0
     droneCloudCount = 0
-    def __init__(self, loader: Loader, taskMgr: TaskManager, modelPath: str, parentNode: NodePath, nodeName: str,
+    def __init__(self, loader: Loader, taskMgr: TaskManager, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], modelPath: str, parentNode: NodePath, nodeName: str,
         scaleVec: Vec3, texPath: str, centralObject: PlacedObject, orbitRadius: float, orbitType: str, staringAt: Vec3):
         super(Orbiter, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.2)
         self.taskMgr = taskMgr
+        self.accept = accept
         self.render = parentNode
         self.loader = loader
         self.orbitType = orbitType
@@ -108,6 +110,15 @@ class Orbiter(SphereCollideObject):
         self.droneReload = 1
         self.droneDoor = 5
         self.cloud = 0
+
+        self.cntExplode = 0
+        self.explodeIntervals = {}
+        self.traverser = cTrav
+        self.traverser.traverse(self.render)
+        self.handler = CollisionHandlerEvent()
+
+        self.handler.addInPattern("into")
+        self.accept("into", self.HandleInto)
 
         #self.accept("o", self.Fire)
 
@@ -172,6 +183,7 @@ class Orbiter(SphereCollideObject):
             posVec = self.modelNode.getPos() + inFront
             currentATK = Missile(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
 
+            self.traverser.addCollider(currentATK.collisionNode, self.handler)
             Missile.intervals[tag] = currentATK.modelNode.posInterval(2.0, travVec, startPos = posVec, fluid = 1)
             Missile.intervals[tag].start()
         else:
@@ -217,6 +229,33 @@ class Orbiter(SphereCollideObject):
                 return Task.done
             elif task.time <= self.droneReload:
                 return Task.cont
+
+    def HandleInto(self, entry):
+        fromNode = entry.getFromNodePath().getName()
+        print("fromNode" + fromNode)
+        intoNode = entry.getIntoNodePath().getName()
+        print("intoNode" + intoNode)
+        intoPosition = Vec3(entry.getSurfacePoint(self.render))
+        
+        tempVar = fromNode.split("_")
+        print("temVar:" + str(tempVar))
+        shooter = tempVar[0]
+        print("Shooter:" + str(shooter))
+        tempVar = intoNode.split("-")
+        print("TempVar1:" + str(tempVar))
+        tempVar = intoNode.split("_")
+        print("TempVar2:" + str(tempVar))
+        victim = tempVar[0]
+        print("Victim:" + str(victim))
+
+        pattern = r"[0-9]"
+        strippedString = re.sub(pattern, "", victim)
+
+        if (strippedString == "Player"):
+            print(victim, " hit at ", intoPosition)
+
+        print(shooter, " is DONE.")
+        Missile.intervals[shooter].finish()
 
 
 class Wanderer(SphereCollideObject):

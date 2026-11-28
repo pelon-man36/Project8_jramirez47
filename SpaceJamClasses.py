@@ -7,6 +7,8 @@ from direct.interval.IntervalGlobal import Sequence
 from typing import Callable
 import DefensePaths as defensePaths
 import re
+from direct.particles.ParticleEffect import ParticleEffect
+from direct.interval.LerpInterval import LerpFunc
 
 class Planet(SphereCollideObject):
     def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str,
@@ -120,6 +122,8 @@ class Orbiter(SphereCollideObject):
 
         self.handler.addInPattern("into")
         self.accept("into", self.HandleInto)
+
+        self.setParticles()
 
         #self.accept("o", self.Fire)
 
@@ -256,13 +260,37 @@ class Orbiter(SphereCollideObject):
             print(victim, " hit at ", intoPosition)
             Orbiter.shipHealth -= 1
             print(Orbiter.shipHealth)
-            #self.DestroyObject(victim, intoPosition)
+            if Orbiter.shipHealth < 1:
+                self.DestroyObject(victim, intoPosition)
 
         print(shooter, " is DONE.")
         Missile.intervals[shooter].finish()
 
     def DestroyObject(self, hitID, hitPosition):
-        pass
+        nodeID = self.render.find(hitID)
+        nodeID.detachNode()
+
+        self.explodeNode.setPos(hitPosition)
+        self.Explode()
+
+    def Explode(self):
+        self.cntExplode += 1
+        tag = "finalParticle-" + str(self.cntExplode)
+
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 4.0)
+        self.explodeIntervals[tag].start()
+
+    def ExplodeLight(self, t):
+        if t == 1.0 and self.explodeEffects:
+            self.explodeEffects.disable()
+        elif t == 0:
+            self.explodeEffects.start(self.explodeNode)
+
+    def setParticles(self):
+        self.explodeEffects = ParticleEffect()
+        self.explodeEffects.loadConfig("./Assets/Part-Efx/default_efx.ptf")
+        self.explodeEffects.setScale(70)
+        self.explodeNode = self.render.attachNewNode("ExplosionEfx")
 
 
 class Wanderer(SphereCollideObject):

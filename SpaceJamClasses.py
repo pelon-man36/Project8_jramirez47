@@ -85,12 +85,13 @@ class Orbiter(SphereCollideObject):
     cloudTimer = 240
     droneATKCount = 0
     droneCloudCount = 0
-    shipHealth = 10
-    def __init__(self, loader: Loader, taskMgr: TaskManager, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], modelPath: str, parentNode: NodePath, nodeName: str,
+    shipHealth = 1
+    def __init__(self, loader: Loader, taskMgr: TaskManager, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], camera: NodePath, modelPath: str, parentNode: NodePath, nodeName: str,
         scaleVec: Vec3, texPath: str, centralObject: PlacedObject, orbitRadius: float, orbitType: str, staringAt: Vec3):
         super(Orbiter, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.2)
         self.taskMgr = taskMgr
         self.accept = accept
+        self.camera = camera
         self.render = parentNode
         self.loader = loader
         self.orbitType = orbitType
@@ -261,7 +262,12 @@ class Orbiter(SphereCollideObject):
             Orbiter.shipHealth -= 1
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
+                nodeID = self.render.find(self.shipName)
+                self.camera.reparentTo(self.render)
+                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.lookAt(intoPosition)
                 self.DestroyObject(victim, intoPosition)
+                #print(self.shipName)
 
         print(shooter, " is DONE.")
         Missile.intervals[shooter].finish()

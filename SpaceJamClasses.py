@@ -83,6 +83,7 @@ class Orbiter(SphereCollideObject):
     cloudTimer = 240
     droneATKCount = 0
     droneCloudCount = 0
+    shipHealth = 10
     def __init__(self, loader: Loader, taskMgr: TaskManager, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], modelPath: str, parentNode: NodePath, nodeName: str,
         scaleVec: Vec3, texPath: str, centralObject: PlacedObject, orbitRadius: float, orbitType: str, staringAt: Vec3):
         super(Orbiter, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.2)
@@ -253,9 +254,15 @@ class Orbiter(SphereCollideObject):
 
         if (strippedString == "Player"):
             print(victim, " hit at ", intoPosition)
+            Orbiter.shipHealth -= 1
+            print(Orbiter.shipHealth)
+            #self.DestroyObject(victim, intoPosition)
 
         print(shooter, " is DONE.")
         Missile.intervals[shooter].finish()
+
+    def DestroyObject(self, hitID, hitPosition):
+        pass
 
 
 class Wanderer(SphereCollideObject):

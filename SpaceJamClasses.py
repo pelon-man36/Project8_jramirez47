@@ -184,7 +184,7 @@ class Orbiter(SphereCollideObject):
             inFront = aim * 150
             travVec = fireSolution + self.modelNode.getPos()
             self.droneBay -= 1
-            tag = self.shipName + str(Orbiter.droneATKCount)
+            tag = "Attack" + str(Orbiter.droneATKCount)
 
             posVec = self.modelNode.getPos() + inFront
             currentATK = Missile(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
@@ -206,7 +206,7 @@ class Orbiter(SphereCollideObject):
             inFront = aim * 150
             travVec = fireSolution + self.modelNode.getPos()
             self.droneDoor -= 1
-            tag = self.shipName + str(Orbiter.droneCloudCount)
+            tag = "Attack" + str(Orbiter.droneCloudCount)
 
             posVec = self.modelNode.getPos() + inFront
             currentATK = Missile(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
@@ -239,19 +239,19 @@ class Orbiter(SphereCollideObject):
 
     def HandleInto(self, entry):
         fromNode = entry.getFromNodePath().getName()
-        print("fromNode" + fromNode)
+        print("fromNode: " + fromNode)
         intoNode = entry.getIntoNodePath().getName()
-        print("intoNode" + intoNode)
+        print("intoNode: " + intoNode)
         intoPosition = Vec3(entry.getSurfacePoint(self.render))
         
         tempVar = fromNode.split("_")
-        print("temVar:" + str(tempVar))
+        print("temVar: " + str(tempVar))
         shooter = tempVar[0]
-        print("Shooter:" + str(shooter))
+        print("Shooter: " + str(shooter))
         tempVar = intoNode.split("-")
-        print("TempVar1:" + str(tempVar))
+        print("TempVar1: " + str(tempVar))
         tempVar = intoNode.split("_")
-        print("TempVar2:" + str(tempVar))
+        print("TempVar2: " + str(tempVar))
         victim = tempVar[0]
         print("Victim:" + str(victim))
 
@@ -267,7 +267,16 @@ class Orbiter(SphereCollideObject):
                 self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
                 self.camera.lookAt(intoPosition)
                 self.DestroyObject(victim, intoPosition)
-                #print(self.shipName)
+
+        pattern2 = r"[0-9999]"
+        strippedString2 = re.sub(pattern2, "", shooter)
+        print(strippedString2)
+        
+        if (strippedString2 == "Missile"):
+            if (strippedString == "Drone" or strippedString == "Planet" or strippedString == "Space Station" or strippedString == "XDrone"
+                or strippedString == "YDrone" or strippedString == "ZDrone" or strippedString == "Sentinel"):
+                #print(victim, " hit at ", intoPosition)
+                self.DestroyObject(victim, intoPosition)
 
         print(shooter, " is DONE.")
         Missile.intervals[shooter].finish()

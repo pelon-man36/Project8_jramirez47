@@ -125,8 +125,8 @@ class Orbiter(SphereCollideObject):
         self.handler.addInPattern("into")
         self.accept("into", self.HandleInto)
 
-        self.handler2.addInPattern("into")
-        self.accept("into", self.CollisionInto)
+        self.handler2.addInPattern("collision")
+        self.accept("collision", self.CollisionInto)
 
         self.setParticles()
 

@@ -211,6 +211,7 @@ class Orbiter(SphereCollideObject):
             posVec = self.modelNode.getPos() + inFront
             currentATK = Missile(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
 
+            self.traverser.addCollider(currentATK.collisionNode, self.handler)
             Missile.intervals[tag] = currentATK.modelNode.posInterval(2.0, travVec, startPos = posVec, fluid = 1)
             Missile.intervals[tag].start()
         else:
@@ -262,7 +263,6 @@ class Orbiter(SphereCollideObject):
             Orbiter.shipHealth -= 1
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
-                nodeID = self.render.find(self.shipName)
                 self.camera.reparentTo(self.render)
                 self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
                 self.camera.lookAt(intoPosition)

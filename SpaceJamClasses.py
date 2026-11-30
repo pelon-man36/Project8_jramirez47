@@ -85,7 +85,7 @@ class Orbiter(SphereCollideObject):
     cloudTimer = 240
     droneATKCount = 0
     droneCloudCount = 0
-    shipHealth = 1
+    shipHealth = 10
     def __init__(self, loader: Loader, taskMgr: TaskManager, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], camera: NodePath, modelPath: str, parentNode: NodePath, nodeName: str,
         scaleVec: Vec3, texPath: str, centralObject: PlacedObject, orbitRadius: float, orbitType: str, staringAt: Vec3):
         super(Orbiter, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.2)
@@ -120,9 +120,13 @@ class Orbiter(SphereCollideObject):
         self.traverser = cTrav
         self.traverser.traverse(self.render)
         self.handler = CollisionHandlerEvent()
+        self.handler2 = CollisionHandlerEvent()
 
         self.handler.addInPattern("into")
         self.accept("into", self.HandleInto)
+
+        self.handler2.addInPattern("into")
+        self.accept("into", self.CollisionInto)
 
         self.setParticles()
 
@@ -132,6 +136,7 @@ class Orbiter(SphereCollideObject):
         if self.orbitType == "MLB":
             positionVec = defensePaths.BaseballSeams(task.time * Orbiter.velocity, self.numOrbits, 2.0)
             self.modelNode.setPos(positionVec * self.orbitRadius + self.orbitObject.modelNode.getPos())
+            self.traverser.addCollider(self.collisionNode, self.handler2)
             if self.attack:
                 self.attack -= 1
                 self.Fire()
@@ -153,6 +158,7 @@ class Orbiter(SphereCollideObject):
                 self.cloudClock = 0
                 positionVec = defensePaths.Cloud()
                 self.modelNode.setPos(positionVec * self.orbitRadius + self.orbitObject.modelNode.getPos())
+                self.traverser.addCollider(self.collisionNode, self.handler2)
 
         self.modelNode.lookAt(self.staringAt.modelNode)
         return Task.cont
@@ -237,6 +243,37 @@ class Orbiter(SphereCollideObject):
             elif task.time <= self.droneReload:
                 return Task.cont
 
+    def CollisionInto(self, entry):
+        fromNode = entry.getFromNodePath().getName()
+        print("fromNode: " + fromNode)
+        intoNode = entry.getIntoNodePath().getName()
+        print("intoNode: " + intoNode)
+        intoPosition = Vec3(entry.getSurfacePoint(self.render))
+
+        tempVar = fromNode.split("_")
+        print("tempVar: " + str(tempVar))
+        shooter = tempVar[0]
+        print("shooter: " + str(shooter))
+        tempVar = intoNode.split("-")
+        print("tempVar1: " + str(tempVar))
+        tempVar = intoNode.split("_")
+        print("tempVar2: " + str(tempVar))
+        victim = tempVar[0]
+        print("victim: " + str(victim))
+
+        pattern = r"[0-9]"
+        strippedString = re.sub(pattern, "", victim)
+
+        if (strippedString == "Player"):
+            print(victim, "collided at", intoPosition)
+            Orbiter.shipHealth -= 1
+            print(Orbiter.shipHealth)
+            if Orbiter.shipHealth < 1:
+                self.camera.reparentTo(self.render)
+                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.lookAt(intoPosition)
+                self.DestroyObject(victim, intoPosition)
+                
     def HandleInto(self, entry):
         fromNode = entry.getFromNodePath().getName()
         print("fromNode: " + fromNode)
@@ -253,7 +290,7 @@ class Orbiter(SphereCollideObject):
         tempVar = intoNode.split("_")
         print("TempVar2: " + str(tempVar))
         victim = tempVar[0]
-        print("Victim:" + str(victim))
+        print("Victim: " + str(victim))
 
         pattern = r"[0-9]"
         strippedString = re.sub(pattern, "", victim)

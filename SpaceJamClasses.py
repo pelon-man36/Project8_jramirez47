@@ -42,13 +42,82 @@ class SpaceStation(CapsuleCollidableObject):
 class Drone(SphereCollideObject):
     droneCount = 0
     def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str,
-        texPath: str, posVec: Vec3, scaleVec: float):
+        texPath: str, posVec: Vec3, scaleVec: float, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], camera: NodePath):
         super(Drone, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3)
         self.modelNode.setPos(posVec)
         self.modelNode.setScale(scaleVec)
         self.modelNode.setName(nodeName)
         tex = loader.loadTexture(texPath)
         self.modelNode.setTexture(tex, 1)
+        self.traverser = cTrav
+        self.accept = accept
+        self.render = parentNode
+        self.camera = camera
+
+        self.cntExplode = 0
+        self.explodeIntervals = {}
+
+        self.setParticles()
+
+        self.traverser.traverse(self.render)
+        self.handler = CollisionHandlerEvent()
+
+        self.handler.addInPattern("collider")
+        self.accept("collider", self.HandleInto)
+
+        self.traverser.addCollider(self.collisionNode, self.handler)
+
+    def HandleInto(self, entry):
+        fromNode = entry.getFromNodePath().getName()
+        print("fromNode: " + fromNode)
+        intoNode = entry.getIntoNodePath().getName()
+        print("intoNode: " + intoNode)
+        intoPosition = Vec3(entry.getSurfacePoint(self.render))
+
+        tempVar = fromNode.split("_")
+        print("tempVar: " + str(tempVar))
+        shooter = tempVar[0]
+        print("shooter: " + str(shooter))
+        tempVar = intoNode.split("-")
+        print("tempVar1: " + str(tempVar))
+        tempVar = intoNode.split("_")
+        print("tempVar2: " + str(tempVar))
+        victim = tempVar[0]
+        print("victim: " + str(victim))
+
+        pattern = r"[0-9]"
+        strippedString = re.sub(pattern, "", victim)
+
+        if (strippedString == "Player"):
+            print(victim, "collided at", intoPosition)
+            Orbiter.shipHealth -= 1
+            Orbiter.decreaseHealth(self)
+            print(Orbiter.shipHealth)
+            if Orbiter.shipHealth < 1:
+                self.camera.reparentTo(self.render)
+                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.lookAt(intoPosition)
+                Orbiter.DestroyObject(self, victim, intoPosition)
+
+    def setParticles(self):
+            self.explodeEffects = ParticleEffect()
+            self.explodeEffects.loadConfig("./Assets/Part-Efx/default_efx.ptf")
+            self.explodeEffects.setScale(70)
+            self.explodeNode = self.render.attachNewNode("ExplosionEfx")
+
+    def Explode(self):
+        self.cntExplode += 1
+        tag = "finalParticle-" + str(self.cntExplode)
+
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 4.0)
+        self.explodeIntervals[tag].start()
+
+    def ExplodeLight(self, t):
+        if t == 1.0 and self.explodeEffects:
+            self.explodeEffects.disable()
+        elif t == 0:
+            self.explodeEffects.start(self.explodeNode)
+
 
 class XYZDrone(SphereCollideObject):
     def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str,
@@ -87,6 +156,7 @@ class Orbiter(SphereCollideObject):
     droneATKCount = 0
     droneCloudCount = 0
     shipHealth = 10
+    text = TextNode("node name")
     def __init__(self, loader: Loader, taskMgr: TaskManager, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], camera: NodePath, modelPath: str, parentNode: NodePath, nodeName: str,
         scaleVec: Vec3, texPath: str, centralObject: PlacedObject, orbitRadius: float, orbitType: str, staringAt: Vec3):
         super(Orbiter, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.2)
@@ -350,32 +420,29 @@ class Orbiter(SphereCollideObject):
         self.explodeNode = self.render.attachNewNode("ExplosionEfx")
 
     def setStarterHP(self):
-        self.text = TextNode("node name")
-        self.text.setText("Health: " + str(self.shipHealth))
-        self.text.setTextColor(0, 1, 0, 1)
-        self.textNodePath = aspect2d.attachNewNode(self.text)
+        Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
+        Orbiter.text.setTextColor(0, 1, 0, 1)
+        self.textNodePath = aspect2d.attachNewNode(Orbiter.text)
         self.textNodePath.setScale(0.1)
         self.textNodePath.setPos(-1.2, 0, 0.8)
 
     def decreaseHealth(self):
-        if self.shipHealth > 6:
-            self.text.setText("Health: " + str(self.shipHealth))
-        elif (self.shipHealth > 3 and self.shipHealth < 7):
-            self.text.setText("Health: " + str(self.shipHealth))
-            self.text.setTextColor(1, 1, 0, 1)
-        elif (self.shipHealth > 0 and self.shipHealth < 4):
-            self.text.setText("Health: " + str(self.shipHealth))
-            self.text.setTextColor(1, 0, 0, 1)
+        if Orbiter.shipHealth > 6:
+            Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
+        elif (Orbiter.shipHealth > 3 and Orbiter.shipHealth < 7):
+            Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
+            Orbiter.text.setTextColor(1, 1, 0, 1)
+        elif (Orbiter.shipHealth > 0 and Orbiter.shipHealth < 4):
+            Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
+            Orbiter.text.setTextColor(1, 0, 0, 1)
         else:
-            self.text.setText("Health: " + str(self.shipHealth))
+            Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
             gameOver = TextNode("nodeName")
             gameOver.setText("GAME OVER")
             gameOver.setTextColor(1, 0, 0, 1)
             tNodePath = aspect2d.attachNewNode(gameOver)
             tNodePath.setScale(0.1)
             tNodePath.setPos(-0.3, 0, -0.3)
-
-
 
 class Wanderer(SphereCollideObject):
     numWanderers = 0

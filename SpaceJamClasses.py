@@ -358,7 +358,23 @@ class Orbiter(SphereCollideObject):
         self.textNodePath.setPos(-1.2, 0, 0.8)
 
     def decreaseHealth(self):
-        self.text.setText("Health: " + str(self.shipHealth))
+        if self.shipHealth > 6:
+            self.text.setText("Health: " + str(self.shipHealth))
+        elif (self.shipHealth > 3 and self.shipHealth < 7):
+            self.text.setText("Health: " + str(self.shipHealth))
+            self.text.setTextColor(1, 1, 0, 1)
+        elif (self.shipHealth > 0 and self.shipHealth < 4):
+            self.text.setText("Health: " + str(self.shipHealth))
+            self.text.setTextColor(1, 0, 0, 1)
+        else:
+            self.text.setText("Health: " + str(self.shipHealth))
+            gameOver = TextNode("nodeName")
+            gameOver.setText("GAME OVER")
+            gameOver.setTextColor(1, 0, 0, 1)
+            tNodePath = aspect2d.attachNewNode(gameOver)
+            tNodePath.setScale(0.1)
+            tNodePath.setPos(-0.3, 0, -0.3)
+
 
 
 class Wanderer(SphereCollideObject):

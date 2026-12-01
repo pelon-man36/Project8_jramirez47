@@ -95,8 +95,15 @@ class Drone(SphereCollideObject):
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
                 self.camera.reparentTo(self.render)
-                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.setFluidPos(intoPosition[0], intoPosition[1], intoPosition[2] + 1000)
                 self.camera.lookAt(intoPosition)
+
+                posInterval0 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000))
+                posInterval1 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000))
+
+                self.travelRoute = Sequence(posInterval0, posInterval1, name="GameOver")
+
+                self.travelRoute.loop()
                 Orbiter.DestroyObject(self, victim, intoPosition)
 
     def setParticles(self):
@@ -109,7 +116,7 @@ class Drone(SphereCollideObject):
         self.cntExplode += 1
         tag = "finalParticle-" + str(self.cntExplode)
 
-        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 4.0)
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 40.0)
         self.explodeIntervals[tag].start()
 
     def ExplodeLight(self, t):
@@ -344,8 +351,14 @@ class Orbiter(SphereCollideObject):
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
                 self.camera.reparentTo(self.render)
-                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.setFluidPos(intoPosition[0], intoPosition[1], intoPosition[2] + 1000)
                 self.camera.lookAt(intoPosition)
+                posInterval0 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000))
+                posInterval1 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000))
+
+                self.travelRoute = Sequence(posInterval0, posInterval1, name="GameOver")
+
+                self.travelRoute.loop()
                 self.DestroyObject(victim, intoPosition)
                 
     def HandleInto(self, entry):
@@ -376,8 +389,16 @@ class Orbiter(SphereCollideObject):
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
                 self.camera.reparentTo(self.render)
-                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.setFluidPos(intoPosition[0], intoPosition[1], (intoPosition[2] + 1000))
                 self.camera.lookAt(intoPosition)
+
+                posInterval0 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000))
+                posInterval1 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000))
+
+                self.travelRoute = Sequence(posInterval0, posInterval1, name="GameOver")
+
+                self.travelRoute.loop()
+
                 self.DestroyObject(victim, intoPosition)
 
         pattern2 = r"[0-9999]"
@@ -404,7 +425,7 @@ class Orbiter(SphereCollideObject):
         self.cntExplode += 1
         tag = "finalParticle-" + str(self.cntExplode)
 
-        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 4.0)
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 40.0)
         self.explodeIntervals[tag].start()
 
     def ExplodeLight(self, t):
@@ -509,8 +530,15 @@ class Wanderer(SphereCollideObject):
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
                 self.camera.reparentTo(self.render)
-                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.setFluidPos(intoPosition[0], intoPosition[1], intoPosition[2] + 1000)
                 self.camera.lookAt(intoPosition)
+
+                posInterval0 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000))
+                posInterval1 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000))
+
+                self.travelRoute = Sequence(posInterval0, posInterval1, name="GameOver")
+
+                self.travelRoute.loop()
                 Orbiter.DestroyObject(self, victim, intoPosition)
 
     def setParticles(self):
@@ -523,7 +551,7 @@ class Wanderer(SphereCollideObject):
         self.cntExplode += 1
         tag = "finalParticle-" + str(self.cntExplode)
 
-        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 4.0)
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 40.0)
         self.explodeIntervals[tag].start()
 
     def ExplodeLight(self, t):

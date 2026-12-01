@@ -9,6 +9,7 @@ import DefensePaths as defensePaths
 import re
 from direct.particles.ParticleEffect import ParticleEffect
 from direct.interval.LerpInterval import LerpFunc
+from direct.gui.OnscreenText import OnscreenText
 
 class Planet(SphereCollideObject):
     def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str,
@@ -127,6 +128,8 @@ class Orbiter(SphereCollideObject):
 
         self.handler2.addInPattern("collision")
         self.accept("collision", self.CollisionInto)
+
+        self.setStarterHP()
 
         self.setParticles()
 
@@ -344,6 +347,13 @@ class Orbiter(SphereCollideObject):
         self.explodeEffects.setScale(70)
         self.explodeNode = self.render.attachNewNode("ExplosionEfx")
 
+    def setStarterHP(self):
+        text = TextNode("node name")
+        text.setText("Health: " + str(self.shipHealth))
+        text.setTextColor(0, 1, 0, 1)
+        textNodePath = aspect2d.attachNewNode(text)
+        textNodePath.setScale(0.1)
+        textNodePath.setPos(-1.2, 0, 0.8)
 
 class Wanderer(SphereCollideObject):
     numWanderers = 0

@@ -448,7 +448,7 @@ class Wanderer(SphereCollideObject):
     numWanderers = 0
 
     def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str, scaleVec: Vec3,
-        texPath: str, staringAt: Vec3):
+        texPath: str, staringAt: Vec3, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], camera: NodePath):
         super(Wanderer, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.2)
 
         self.modelNode.setScale(scaleVec)
@@ -456,6 +456,22 @@ class Wanderer(SphereCollideObject):
         self.modelNode.setTexture(tex, 1)
         self.staringAt = staringAt
         Wanderer.numWanderers += 1
+        self.render = parentNode
+        self.traverser = cTrav
+        self.accept = accept
+        self.camera = camera
+        self.cntExplode = 0
+        self.explodeIntervals = {}
+
+        self.setParticles()
+
+        self.traverser.traverse(self.render)
+        self.handler = CollisionHandlerEvent()
+
+        self.handler.addInPattern("ram")
+        self.accept("ram", self.HandleInto)
+
+        self.traverser.addCollider(self.collisionNode, self.handler)
 
         posInterval0 = self.modelNode.posInterval(20, Vec3(300, 6000, 500), startPos = Vec3(0, 0, 0))
         posInterval1 = self.modelNode.posInterval(20, Vec3(700, -2000, 100), startPos = Vec3(300, 6000, 500))
@@ -464,4 +480,55 @@ class Wanderer(SphereCollideObject):
         self.travelRoute = Sequence(posInterval0, posInterval1, posInterval2, name="Traveler")
 
         self.travelRoute.loop()
+
+    def HandleInto(self, entry):
+        fromNode = entry.getFromNodePath().getName()
+        print("fromNode: " + fromNode)
+        intoNode = entry.getIntoNodePath().getName()
+        print("intoNode: " + intoNode)
+        intoPosition = Vec3(entry.getSurfacePoint(self.render))
+
+        tempVar = fromNode.split("_")
+        print("tempVar: " + str(tempVar))
+        shooter = tempVar[0]
+        print("shooter: " + str(shooter))
+        tempVar = intoNode.split("-")
+        print("tempVar1: " + str(tempVar))
+        tempVar = intoNode.split("_")
+        print("tempVar2: " + str(tempVar))
+        victim = tempVar[0]
+        print("victim: " + str(victim))
+
+        pattern = r"[0-9]"
+        strippedString = re.sub(pattern, "", victim)
+
+        if (strippedString == "Player"):
+            print(victim, "collided at", intoPosition)
+            Orbiter.shipHealth -= 1
+            Orbiter.decreaseHealth(self)
+            print(Orbiter.shipHealth)
+            if Orbiter.shipHealth < 1:
+                self.camera.reparentTo(self.render)
+                self.camera.setFluidPos(intoPosition[0], (intoPosition[1] + 3000), intoPosition[2])
+                self.camera.lookAt(intoPosition)
+                Orbiter.DestroyObject(self, victim, intoPosition)
+
+    def setParticles(self):
+            self.explodeEffects = ParticleEffect()
+            self.explodeEffects.loadConfig("./Assets/Part-Efx/default_efx.ptf")
+            self.explodeEffects.setScale(70)
+            self.explodeNode = self.render.attachNewNode("ExplosionEfx")
+
+    def Explode(self):
+        self.cntExplode += 1
+        tag = "finalParticle-" + str(self.cntExplode)
+
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 4.0)
+        self.explodeIntervals[tag].start()
+
+    def ExplodeLight(self, t):
+        if t == 1.0 and self.explodeEffects:
+            self.explodeEffects.disable()
+        elif t == 0:
+            self.explodeEffects.start(self.explodeNode)
     

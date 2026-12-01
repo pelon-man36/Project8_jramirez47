@@ -270,6 +270,7 @@ class Orbiter(SphereCollideObject):
         if (strippedString == "Player"):
             print(victim, "collided at", intoPosition)
             Orbiter.shipHealth -= 1
+            self.decreaseHealth()
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
                 self.camera.reparentTo(self.render)
@@ -301,6 +302,7 @@ class Orbiter(SphereCollideObject):
         if (strippedString == "Player"):
             print(victim, " hit at ", intoPosition)
             Orbiter.shipHealth -= 1
+            self.decreaseHealth()
             print(Orbiter.shipHealth)
             if Orbiter.shipHealth < 1:
                 self.camera.reparentTo(self.render)
@@ -348,12 +350,16 @@ class Orbiter(SphereCollideObject):
         self.explodeNode = self.render.attachNewNode("ExplosionEfx")
 
     def setStarterHP(self):
-        text = TextNode("node name")
-        text.setText("Health: " + str(self.shipHealth))
-        text.setTextColor(0, 1, 0, 1)
-        textNodePath = aspect2d.attachNewNode(text)
-        textNodePath.setScale(0.1)
-        textNodePath.setPos(-1.2, 0, 0.8)
+        self.text = TextNode("node name")
+        self.text.setText("Health: " + str(self.shipHealth))
+        self.text.setTextColor(0, 1, 0, 1)
+        self.textNodePath = aspect2d.attachNewNode(self.text)
+        self.textNodePath.setScale(0.1)
+        self.textNodePath.setPos(-1.2, 0, 0.8)
+
+    def decreaseHealth(self):
+        self.text.setText("Health: " + str(self.shipHealth))
+
 
 class Wanderer(SphereCollideObject):
     numWanderers = 0

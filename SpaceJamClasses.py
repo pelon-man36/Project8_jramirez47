@@ -162,7 +162,7 @@ class Missile(SphereCollideObject):
 
         # We retrieve the solid for our collisionNode
         Missile.collisionSolids[nodeName] = self.collisionNode.node().getSolid(0)
-        Missile.cNodes[nodeName].show()
+        #Missile.cNodes[nodeName].show()
 
         #print("Fire missle #" + str(Missile.missileCount))
 
@@ -184,7 +184,7 @@ class MissileATKDrone(SphereCollideObject):
 
         # We retrieve the solid for our collisionNode
         MissileATKDrone.collisionSolids[nodeName] = self.collisionNode.node().getSolid(0)
-        MissileATKDrone.cNodes[nodeName].show()
+        #MissileATKDrone.cNodes[nodeName].show()
 
         #print("Fire missle #" + str(Missile.missileCount))
 
@@ -206,7 +206,7 @@ class MissileCloudDrone(SphereCollideObject):
 
         # We retrieve the solid for our collisionNode
         MissileCloudDrone.collisionSolids[nodeName] = self.collisionNode.node().getSolid(0)
-        MissileCloudDrone.cNodes[nodeName].show()
+        #MissileCloudDrone.cNodes[nodeName].show()
 
         #print("Fire missle #" + str(Missile.missileCount))
 

@@ -623,7 +623,8 @@ class Wanderer(SphereCollideObject):
     numWanderers = 0
 
     def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str, scaleVec: Vec3,
-        texPath: str, staringAt: Vec3, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], camera: NodePath):
+        texPath: str, staringAt: Vec3, cTrav: CollisionTraverser, accept: Callable[[str, Callable], None], camera: NodePath,
+        startingPos: Vec3, pos1: Vec3, pos2: Vec3, daName: str):
         super(Wanderer, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.2)
 
         self.modelNode.setScale(scaleVec)
@@ -636,6 +637,10 @@ class Wanderer(SphereCollideObject):
         self.accept = accept
         self.camera = camera
         self.loader = loader
+        self.startingPos = startingPos
+        self.pos1 = pos1
+        self.pos2 = pos2
+        self.droneName = daName
         self.cntExplode = 0
         self.explodeIntervals = {}
 
@@ -651,11 +656,11 @@ class Wanderer(SphereCollideObject):
 
         self.traverser.addCollider(self.collisionNode, self.handler)
 
-        posInterval0 = self.modelNode.posInterval(20, Vec3(300, 6000, 500), startPos = Vec3(0, 0, 0))
-        posInterval1 = self.modelNode.posInterval(20, Vec3(700, -2000, 100), startPos = Vec3(300, 6000, 500))
-        posInterval2 = self.modelNode.posInterval(20, Vec3(0, -900, -1400), startPos = Vec3(700, -2000, 100))
+        posInterval0 = self.modelNode.posInterval(20, self.pos1, startPos = self.startingPos)
+        posInterval1 = self.modelNode.posInterval(20, self.pos2, startPos = self.pos1)
+        posInterval2 = self.modelNode.posInterval(20, self.startingPos, startPos = self.pos2)
 
-        self.travelRoute = Sequence(posInterval0, posInterval1, posInterval2, name="Traveler")
+        self.travelRoute = Sequence(posInterval0, posInterval1, posInterval2, name=self.droneName)
 
         self.travelRoute.loop()
 

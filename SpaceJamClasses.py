@@ -53,6 +53,7 @@ class Drone(SphereCollideObject):
         self.accept = accept
         self.render = parentNode
         self.camera = camera
+        self.loader = loader
 
         self.cntExplode = 0
         self.explodeIntervals = {}
@@ -66,6 +67,8 @@ class Drone(SphereCollideObject):
         self.accept("collider", self.HandleInto)
 
         self.traverser.addCollider(self.collisionNode, self.handler)
+
+        self.setAudio()
 
     def HandleInto(self, entry):
         fromNode = entry.getFromNodePath().getName()
@@ -116,7 +119,7 @@ class Drone(SphereCollideObject):
         self.cntExplode += 1
         tag = "finalParticle-" + str(self.cntExplode)
 
-        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 40.0)
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 2.0)
         self.explodeIntervals[tag].start()
 
     def ExplodeLight(self, t):
@@ -124,6 +127,13 @@ class Drone(SphereCollideObject):
             self.explodeEffects.disable()
         elif t == 0:
             self.explodeEffects.start(self.explodeNode)
+
+    def setAudio(self):
+        load = "./Assets/Sounds/kenney_sci-fi-sounds/Audio/"
+        self.healthyDamageSound = self.loader.loadSfx(load + "laserLarge_000.ogg")
+        self.injuriedDamageSound = self.loader.loadSfx(load + "laserLarge_001.ogg")
+        self.criticalSound = self.loader.loadSfx(load + "spaceEngine_000.ogg")
+        self.explosionSound = self.loader.loadSfx(load + "explosionCrunch_001.ogg")
 
 
 class XYZDrone(SphereCollideObject):
@@ -260,6 +270,8 @@ class Orbiter(SphereCollideObject):
 
         self.setParticles()
 
+        self.setAudio()
+
         #self.accept("o", self.Fire)
 
     def Orbit(self, task):
@@ -315,6 +327,13 @@ class Orbiter(SphereCollideObject):
                 break
 
         return Task.cont
+
+    def setAudio(self):
+        load = "./Assets/Sounds/kenney_sci-fi-sounds/Audio/"
+        self.healthyDamageSound = self.loader.loadSfx(load + "laserLarge_000.ogg")
+        self.injuriedDamageSound = self.loader.loadSfx(load + "laserLarge_001.ogg")
+        self.criticalSound = self.loader.loadSfx(load + "spaceEngine_000.ogg")
+        self.explosionSound = self.loader.loadSfx(load + "explosionCrunch_001.ogg")
 
     def DroneCool(self, task):
         if task.time > self.droneReload:
@@ -551,7 +570,7 @@ class Orbiter(SphereCollideObject):
         self.cntExplode += 1
         tag = "finalParticle-" + str(self.cntExplode)
 
-        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 40.0)
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 2.0)
         self.explodeIntervals[tag].start()
 
     def ExplodeLight(self, t):
@@ -576,13 +595,22 @@ class Orbiter(SphereCollideObject):
     def decreaseHealth(self):
         if Orbiter.shipHealth > 6:
             Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
+            self.healthyDamageSound.play()
         elif (Orbiter.shipHealth > 3 and Orbiter.shipHealth < 7):
             Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
             Orbiter.text.setTextColor(1, 1, 0, 1)
+            self.injuriedDamageSound.play()
         elif (Orbiter.shipHealth > 0 and Orbiter.shipHealth < 4):
             Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
             Orbiter.text.setTextColor(1, 0, 0, 1)
+            self.injuriedDamageSound.play()
+            self.criticalSound.setVolume(0.5)
+            self.criticalSound.setLoop(True)
+            self.criticalSound.play()
         else:
+            self.criticalSound.stop()
+            self.explosionSound.setPlayRate(0.5)
+            self.explosionSound.play()
             Orbiter.text.setText("Health: " + str(Orbiter.shipHealth))
             gameOver = TextNode("nodeName")
             gameOver.setText("GAME OVER")
@@ -607,10 +635,13 @@ class Wanderer(SphereCollideObject):
         self.traverser = cTrav
         self.accept = accept
         self.camera = camera
+        self.loader = loader
         self.cntExplode = 0
         self.explodeIntervals = {}
 
         self.setParticles()
+
+        self.setAudio()
 
         self.traverser.traverse(self.render)
         self.handler = CollisionHandlerEvent()
@@ -677,7 +708,7 @@ class Wanderer(SphereCollideObject):
         self.cntExplode += 1
         tag = "finalParticle-" + str(self.cntExplode)
 
-        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 40.0)
+        self.explodeIntervals[tag] = LerpFunc(self.ExplodeLight, duration = 2.0)
         self.explodeIntervals[tag].start()
 
     def ExplodeLight(self, t):
@@ -685,4 +716,11 @@ class Wanderer(SphereCollideObject):
             self.explodeEffects.disable()
         elif t == 0:
             self.explodeEffects.start(self.explodeNode)
+
+    def setAudio(self):
+        load = "./Assets/Sounds/kenney_sci-fi-sounds/Audio/"
+        self.healthyDamageSound = self.loader.loadSfx(load + "laserLarge_000.ogg")
+        self.injuriedDamageSound = self.loader.loadSfx(load + "laserLarge_001.ogg")
+        self.criticalSound = self.loader.loadSfx(load + "spaceEngine_000.ogg")
+        self.explosionSound = self.loader.loadSfx(load + "explosionCrunch_001.ogg")
     

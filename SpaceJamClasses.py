@@ -156,6 +156,50 @@ class Missile(SphereCollideObject):
 
         #print("Fire missle #" + str(Missile.missileCount))
 
+class MissileATKDrone(SphereCollideObject):
+    missileCount = 0
+    fireModels = {}
+    cNodes = {}
+    collisionSolids = {}
+    intervals = {}
+    def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str, 
+        posVec: Vec3, scaleVec: float = 1.0):
+        super(MissileATKDrone, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.0)
+        self.modelNode.setScale(scaleVec)
+        self.modelNode.setPos(posVec)
+
+        MissileATKDrone.missileCount += 1
+        MissileATKDrone.fireModels[nodeName] = self.modelNode
+        MissileATKDrone.cNodes[nodeName] = self.collisionNode
+
+        # We retrieve the solid for our collisionNode
+        MissileATKDrone.collisionSolids[nodeName] = self.collisionNode.node().getSolid(0)
+        MissileATKDrone.cNodes[nodeName].show()
+
+        #print("Fire missle #" + str(Missile.missileCount))
+
+class MissileCloudDrone(SphereCollideObject):
+    missileCount = 0
+    fireModels = {}
+    cNodes = {}
+    collisionSolids = {}
+    intervals = {}
+    def __init__(self, loader: Loader, modelPath: str, parentNode: NodePath, nodeName: str, 
+        posVec: Vec3, scaleVec: float = 1.0):
+        super(MissileCloudDrone, self).__init__(loader, modelPath, parentNode, nodeName, Vec3(0, 0, 0), 3.0)
+        self.modelNode.setScale(scaleVec)
+        self.modelNode.setPos(posVec)
+
+        MissileCloudDrone.missileCount += 1
+        MissileCloudDrone.fireModels[nodeName] = self.modelNode
+        MissileCloudDrone.cNodes[nodeName] = self.collisionNode
+
+        # We retrieve the solid for our collisionNode
+        MissileCloudDrone.collisionSolids[nodeName] = self.collisionNode.node().getSolid(0)
+        MissileCloudDrone.cNodes[nodeName].show()
+
+        #print("Fire missle #" + str(Missile.missileCount))
+
 class Orbiter(SphereCollideObject):
     numOrbits = 0
     velocity = 0.005
@@ -199,12 +243,20 @@ class Orbiter(SphereCollideObject):
         self.traverser.traverse(self.render)
         self.handler = CollisionHandlerEvent()
         self.handler2 = CollisionHandlerEvent()
+        self.handler3 = CollisionHandlerEvent()
 
-        self.handler.addInPattern("into")
-        self.accept("into", self.HandleInto)
+        self.handler.addInPattern("droneATK")
+        self.accept("droneATK", self.HandleInto)
+
+        self.handler3.addInPattern("droneCloud")
+        self.accept("droneCloud", self.HandleAgain)
 
         self.handler2.addInPattern("collision")
         self.accept("collision", self.CollisionInto)
+
+        self.taskMgr.add(self.checkInterATK, "checkAttack", 34)
+
+        self.taskMgr.add(self.checkInterCloud, "checkCloud", 34)
 
         self.setStarterHP()
 
@@ -243,6 +295,30 @@ class Orbiter(SphereCollideObject):
         self.modelNode.lookAt(self.staringAt.modelNode)
         return Task.cont
 
+    def checkInterATK(self, task):
+        for i in MissileATKDrone.intervals:
+            if not MissileATKDrone.intervals[i].isPlaying():
+                MissileATKDrone.cNodes[i].detachNode()
+                MissileATKDrone.fireModels[i].detachNode()
+                del MissileATKDrone.intervals[i]
+                del MissileATKDrone.cNodes[i]
+                del MissileATKDrone.fireModels[i]
+                del MissileATKDrone.collisionSolids[i]
+                break
+        return Task.cont
+
+    def checkInterCloud(self, task):
+        for i in MissileCloudDrone.intervals:
+            if not MissileCloudDrone.intervals[i].isPlaying():
+                MissileCloudDrone.cNodes[i].detachNode()
+                MissileCloudDrone.fireModels[i].detachNode()
+                del MissileCloudDrone.intervals[i]
+                del MissileCloudDrone.cNodes[i]
+                del MissileCloudDrone.fireModels[i]
+                del MissileCloudDrone.collisionSolids[i]
+                break
+        return Task.cont
+
     def DroneCool(self, task):
         if task.time > self.droneReload:
             self.attack += 1
@@ -270,14 +346,14 @@ class Orbiter(SphereCollideObject):
             inFront = aim * 150
             travVec = fireSolution + self.modelNode.getPos()
             self.droneBay -= 1
-            tag = "Attack" + str(Orbiter.droneATKCount)
+            tag = "Attack" + str(MissileATKDrone.missileCount)
 
             posVec = self.modelNode.getPos() + inFront
-            currentATK = Missile(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
+            currentATK = MissileATKDrone(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
 
             self.traverser.addCollider(currentATK.collisionNode, self.handler)
-            Missile.intervals[tag] = currentATK.modelNode.posInterval(2.0, travVec, startPos = posVec, fluid = 1)
-            Missile.intervals[tag].start()
+            MissileATKDrone.intervals[tag] = currentATK.modelNode.posInterval(2.0, travVec, startPos = posVec, fluid = 1)
+            MissileATKDrone.intervals[tag].start()
         else:
             if not self.taskMgr.hasTaskNamed("reload_drone"):
                 self.taskMgr.doMethodLater(0, self.Reload_Drone, "reload_drone")
@@ -295,11 +371,11 @@ class Orbiter(SphereCollideObject):
             tag = "Attack" + str(Orbiter.droneCloudCount)
 
             posVec = self.modelNode.getPos() + inFront
-            currentATK = Missile(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
+            currentATK = MissileCloudDrone(self.loader, "./Assets/Spaceships/Phaser/Phaser/phaser.egg", self.render, tag, posVec, 4.0)
 
-            self.traverser.addCollider(currentATK.collisionNode, self.handler)
-            Missile.intervals[tag] = currentATK.modelNode.posInterval(2.0, travVec, startPos = posVec, fluid = 1)
-            Missile.intervals[tag].start()
+            self.traverser.addCollider(currentATK.collisionNode, self.handler3)
+            MissileCloudDrone.intervals[tag] = currentATK.modelNode.posInterval(2.0, travVec, startPos = posVec, fluid = 1)
+            MissileCloudDrone.intervals[tag].start()
         else:
             if not self.taskMgr.hasTaskNamed("reload_cloud"):
                 self.taskMgr.doMethodLater(0, self.Reload_Cloud, "reload_cloud")
@@ -412,7 +488,60 @@ class Orbiter(SphereCollideObject):
                 self.DestroyObject(victim, intoPosition)
 
         print(shooter, " is DONE.")
-        Missile.intervals[shooter].finish()
+        MissileATKDrone.intervals[shooter].finish()
+
+    def HandleAgain(self, entry):
+        fromNode = entry.getFromNodePath().getName()
+        print("fromNode: " + fromNode)
+        intoNode = entry.getIntoNodePath().getName()
+        print("intoNode: " + intoNode)
+        intoPosition = Vec3(entry.getSurfacePoint(self.render))
+        
+        tempVar = fromNode.split("_")
+        print("temVar: " + str(tempVar))
+        shooter = tempVar[0]
+        print("Shooter: " + str(shooter))
+        tempVar = intoNode.split("-")
+        print("TempVar1: " + str(tempVar))
+        tempVar = intoNode.split("_")
+        print("TempVar2: " + str(tempVar))
+        victim = tempVar[0]
+        print("Victim: " + str(victim))
+
+        pattern = r"[0-9]"
+        strippedString = re.sub(pattern, "", victim)
+
+        if (strippedString == "Player"):
+            print(victim, " hit at ", intoPosition)
+            Orbiter.shipHealth -= 1
+            self.decreaseHealth()
+            print(Orbiter.shipHealth)
+            if Orbiter.shipHealth < 1:
+                self.camera.reparentTo(self.render)
+                self.camera.setFluidPos(intoPosition[0], intoPosition[1], (intoPosition[2] + 1000))
+                self.camera.lookAt(intoPosition)
+
+                posInterval0 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000))
+                posInterval1 = self.camera.posInterval(20, Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 1000), startPos = Vec3(intoPosition[0], intoPosition[1], intoPosition[2] + 5000))
+
+                self.travelRoute = Sequence(posInterval0, posInterval1, name="GameOver")
+
+                self.travelRoute.loop()
+
+                self.DestroyObject(victim, intoPosition)
+
+        pattern2 = r"[0-9999]"
+        strippedString2 = re.sub(pattern2, "", shooter)
+        print(strippedString2)
+        
+        if (strippedString2 == "Missile"):
+            if (strippedString == "Drone" or strippedString == "Planet" or strippedString == "Space Station" or strippedString == "XDrone"
+                or strippedString == "YDrone" or strippedString == "ZDrone" or strippedString == "Sentinel"):
+                #print(victim, " hit at ", intoPosition)
+                self.DestroyObject(victim, intoPosition)
+
+        print(shooter, " is DONE.")
+        MissileCloudDrone.intervals[shooter].finish()
 
     def DestroyObject(self, hitID, hitPosition):
         nodeID = self.render.find(hitID)

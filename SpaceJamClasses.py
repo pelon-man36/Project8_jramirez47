@@ -233,7 +233,7 @@ class Orbiter(SphereCollideObject):
         self.attack = 0
         self.droneDistance = 3500
         self.droneBay = 5
-        self.droneReload = 1
+        self.droneReload = 2
         self.droneDoor = 5
         self.cloud = 0
 
@@ -254,9 +254,7 @@ class Orbiter(SphereCollideObject):
         self.handler2.addInPattern("collision")
         self.accept("collision", self.CollisionInto)
 
-        self.taskMgr.add(self.checkInterATK, "checkAttack", 34)
-
-        self.taskMgr.add(self.checkInterCloud, "checkCloud", 34)
+        self.taskMgr.add(self.checkIntervals, "checkAttack", 35)
 
         self.setStarterHP()
 
@@ -295,7 +293,7 @@ class Orbiter(SphereCollideObject):
         self.modelNode.lookAt(self.staringAt.modelNode)
         return Task.cont
 
-    def checkInterATK(self, task):
+    def checkIntervals(self, task):
         for i in MissileATKDrone.intervals:
             if not MissileATKDrone.intervals[i].isPlaying():
                 MissileATKDrone.cNodes[i].detachNode()
@@ -305,9 +303,7 @@ class Orbiter(SphereCollideObject):
                 del MissileATKDrone.fireModels[i]
                 del MissileATKDrone.collisionSolids[i]
                 break
-        return Task.cont
 
-    def checkInterCloud(self, task):
         for i in MissileCloudDrone.intervals:
             if not MissileCloudDrone.intervals[i].isPlaying():
                 MissileCloudDrone.cNodes[i].detachNode()
@@ -317,6 +313,7 @@ class Orbiter(SphereCollideObject):
                 del MissileCloudDrone.fireModels[i]
                 del MissileCloudDrone.collisionSolids[i]
                 break
+
         return Task.cont
 
     def DroneCool(self, task):
